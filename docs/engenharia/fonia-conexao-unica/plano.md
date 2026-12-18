@@ -485,3 +485,33 @@ por aba (Network / `listeners`), gravação (arquivo toca? tamanho?), waveform
       plano atualizados; checklist da matriz de dispositivos preenchido.
 - [ ] Branch local `plan/fonia-conexao-unica` com commits locais; **push e
       PR somente quando o Romildo solicitar**.
+
+## Notas da implementação (18/12/2026)
+
+Implementação local na branch `plan/fonia-conexao-unica`; ver também
+`docs/engenharia/fonia-conexao-unica/README.md` (mapa dos arquivos e como testar).
+
+- **Autoplay mudo no Chrome real**: `play()` de `<audio>` mesmo com `muted=true`
+  foi recusado com `NotAllowedError` sem gesto no Chrome com perfil limpo (a
+  isenção de autoplay mudo não cobriu elemento de áudio). O fluxo ficou:
+  `prepare()` já conecta, bufferiza e posiciona no ao vivo; status "Toque para
+  ouvir"; o primeiro gesto só desmuta/toca. Medido no clique: **6–79 ms** até o
+  som no modo MSE (buffer já formado, sem recarregar). O fallback mudo continua
+  implementado para navegadores que o permitam.
+- **MSE com MP3 sem timestamps**: ao anexar enquanto o player está pausado à
+  espera do gesto, o playhead é mantido no ao vivo (`currentTime ≈ buffered.end
+  - cushion`) e `syncToLiveEdge()` refaz o alinhamento antes do `play()` do
+  gesto — sem isso o buffer acumulava e o som começava dezenas de segundos
+  atrasado (observado: 15 s).
+- **Instrumentação fiel**: `audible`/`click_to_audible_ms` só são marcados com
+  `readyState >= 2` (o `play()` do elemento pode resolver antes de chegar
+  áudio; no fallback element o som real só veio junto com o primeiro chunk).
+- **Medições locais (Chrome, 18/12/2026)**: preparo 0,8–1,7 s até o primeiro
+  chunk; `listeners` +1 por aba em MSE (2 → 3) e +2 no fallback (2 → 4);
+  gravação sem conexão extra (listeners inalterados; MP3 começa em
+  `ff f2 42 c4`, MPEG-2 L3); pausa fecha a conexão (volta a 2) e retoma em
+  ~1,6 s; `/secundary/` com `sbfi2` 404 fica em "Reconectando..." sem erros de JS.
+- **Testes**: `node --test "tests/*.test.mjs"` → 38 passando (23 do painel,
+  5 do player, 10 do radio-stream).
+- **Pendente**: matriz em aparelhos reais (tarefa 6), `burst-size` do Icecast
+  (tarefa 7), push/PR só quando solicitado.
