@@ -515,3 +515,11 @@ Implementação local na branch `plan/fonia-conexao-unica`; ver também
   5 do player, 10 do radio-stream).
 - **Pendente**: matriz em aparelhos reais (tarefa 6), `burst-size` do Icecast
   (tarefa 7), push/PR só quando solicitado.
+- **Autoplay ao abrir**: além de tentar com som no `prepare()`, o player tenta
+  de novo uma vez quando os primeiros dados ficam prontos (`autoplay-retry`).
+  Com autoplay liberado pelo navegador toca sozinho ao abrir (validado em
+  Chrome com `--autoplay-policy=no-user-gesture-required`: `audible` em
+  1,67 s, 1 conexão, sem gesto). Onde o navegador bloqueia (Chrome sem
+  interação/MEI, Safari padrão, mobile) não existe API que force som sem
+  gesto: fica em `Toque para ouvir` com o buffer pronto e o primeiro
+  toque/clique em qualquer lugar toca em 6–37 ms.

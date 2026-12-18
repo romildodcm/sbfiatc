@@ -151,6 +151,7 @@
   var liveTimer = null;
   var lastProgressAt = 0;
   var lastRealignAt = 0;
+  var autoplayDataTried = false;
 
   // marcos de desempenho
   var perfMarks = [{ name: 'boot', t: 0 }];
@@ -344,6 +345,18 @@
     if (!player) return;
     player.muted = false;
     handlePlayPromise(player.play());
+  }
+
+  // Alguns navegadores recusam o play() enquanto não há mídia decodificada
+  // (readyState < 2). Quando os primeiros dados chegam, tenta de novo com som
+  // uma única vez — se o aparelho permitir autoplay, toca sozinho ao abrir.
+  function retryAudibleWhenDataReady() {
+    if (autoplayDataTried) return;
+    if (!shouldPlay || !player || isAudible() || !player.paused) return;
+    if (player.readyState < 2) return;
+    autoplayDataTried = true;
+    perfMark('autoplay-retry');
+    attemptAudiblePlay();
   }
 
   function startMutedPlayback() {
@@ -662,6 +675,7 @@
             joined = true;
             try { player.currentTime = Math.max(0, end - cushion.value()); } catch (e) { /* ignora */ }
             perfMark('join');
+            retryAudibleWhenDataReady();
           }
         }
       } else if (player.paused) {
@@ -789,6 +803,7 @@
     if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
     clearTimeout(waitingTimer); waitingTimer = null;
     clearTimeout(liveTimer); liveTimer = null;
+    autoplayDataTried = false;
     setStatus('Conectando...');
     lastProgressAt = Date.now();
     engine = (mode === 'mse') ? createMseEngine() : createElementEngine();
@@ -895,6 +910,11 @@
     player.addEventListener('canplay', function () {
       if (engine && engine.onCanPlay) engine.onCanPlay();
       if (isAudible()) confirmLive();
+      retryAudibleWhenDataReady();
+    });
+
+    player.addEventListener('loadeddata', function () {
+      retryAudibleWhenDataReady();
     });
 
     player.addEventListener('playing', function () {
