@@ -523,3 +523,12 @@ Implementação local na branch `plan/fonia-conexao-unica`; ver também
   interação/MEI, Safari padrão, mobile) não existe API que force som sem
   gesto: fica em `Toque para ouvir` com o buffer pronto e o primeiro
   toque/clique em qualquer lugar toca em 6–37 ms.
+- **`/painel` com a mesma estratégia**: passou a carregar `radio-stream.js` e
+  `radio-player.js` com config própria (`#playBtn`, `iconMode: 'class'`,
+  `statusSel: null`, `gesture: 'button'` para as setas ← → não destravarem o
+  som); o player simples que morava em `painel/painel.js` (`startAudio`,
+  `stopAudio`, retry de `error`, `STREAM_URL`, `wantPlay`) foi removido e o
+  `radio-recorder.js` do painel lê o mesmo anel. Medido local: preparo abre 1
+  conexão; clique no play → som em 42–126 ms; gravar sem conexão extra (MP3
+  `ff f2 42 c4`); pausa fecha a conexão; `?demo=arrival` intacto; com autoplay
+  liberado toca sozinho ao abrir (`audible@1,9 s`, 1 conexão).

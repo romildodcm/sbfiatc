@@ -36,6 +36,11 @@
   var DEFAULTS = {
     url: 'https://ic.io.tec.br/sbfi',
     mode: 'auto',               // auto | mse | element
+    playerSel: '#radioPlayer',
+    playButtonSel: '#playButton',
+    statusSel: '#status',       // null/'' quando a página não tem texto de status
+    iconMode: 'material',       // material = troca .material-icons; class = classe .playing + aria-pressed
+    gesture: 'any',             // any = primeiro toque/tecla em qualquer ponto; button = só o botão de play
     cushionStartS: 0.4,
     cushionMaxS: 1.5,
     cushionStepS: 0.3,
@@ -268,6 +273,11 @@
   function updatePlayIcon() {
     if (!playButton) return;
     var audible = isAudible();
+    if (CONFIG.iconMode === 'class') {
+      playButton.classList.toggle('playing', audible);
+      playButton.setAttribute('aria-pressed', audible ? 'true' : 'false');
+      return;
+    }
     var icon = playButton.querySelector('.material-icons');
     if (icon) icon.textContent = audible ? 'pause' : 'play_arrow';
     playButton.classList.toggle('playing', audible);
@@ -288,7 +298,7 @@
   function isPlayButtonEvent(ev) {
     var t = ev && ev.target;
     while (t && t !== document) {
-      if (t.id === 'playButton') return true;
+      if (playButton && (t === playButton || (playButton.contains && playButton.contains(t)))) return true;
       t = t.parentNode;
     }
     return false;
@@ -304,6 +314,7 @@
     if (gestureArmed) return;
     gestureArmed = true;
     if (playButton) playButton.classList.add('needs-gesture');
+    if (CONFIG.gesture === 'button') return;   // só o clique no botão destrava
     document.addEventListener('pointerdown', onGesture, true);
     document.addEventListener('touchstart', onGesture, true);
     document.addEventListener('keydown', onGesture, true);
@@ -1004,9 +1015,9 @@
   }
 
   function init() {
-    player = document.getElementById('radioPlayer');
-    statusEl = document.getElementById('status');
-    playButton = document.getElementById('playButton');
+    player = document.querySelector(CONFIG.playerSel || '#radioPlayer');
+    statusEl = CONFIG.statusSel ? document.querySelector(CONFIG.statusSel) : null;
+    playButton = CONFIG.playButtonSel ? document.querySelector(CONFIG.playButtonSel) : null;
     if (!player) return;
 
     stream = window.SbfiRadioStream || null;
