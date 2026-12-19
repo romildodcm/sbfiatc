@@ -190,7 +190,7 @@
     led: $('led'), glow: $('glow'), panel: $('panel'), boot: $('boot'),
     btnInfo: $('btnInfo'), info: $('info'), infoStatus: $('infoStatus'),
     btnCloseInfo: $('btnCloseInfo'),
-    playBtn: $('playBtn'), player: $('radioPlayer'), btnFull: $('btnFull'),
+    btnFull: $('btnFull'),
     dockStatus: $('dockStatus'), recordLabel: $('recordLabel'), recordCounter: $('recordCounter')
   };
 
@@ -212,8 +212,7 @@
     screenIndex: 0,
     lastPageAt: 0,
     pageMs: PAGE_MS,
-    demo: '',                 // cenário de /painel/?demo=..., ver bloco "Modo demo"
-    wantPlay: false
+    demo: ''                  // cenário de /painel/?demo=..., ver bloco "Modo demo"
   };
 
   /* cliente do GET /api/sbfi/live (trocado pelo demo quando ?demo=) */
@@ -771,7 +770,6 @@
   var LS_KEY = 'sbfiPainelApi';          // credenciais antigas — obsoleto
   var LS_ROUTES = 'sbfiRadarRoutes';     // cache do ADSBDB — obsoleto
   var LS_AC = 'sbfiRadarAc';             // cache do ADSBDB — obsoleto
-  var STREAM_URL = 'https://ic.io.tec.br/sbfi';
 
   function purgeLegacyStorage() {
     try {
@@ -924,44 +922,12 @@
   });
 
   /* ------------------------------------------------------------------ */
-  /* Fonia: play e gravação (o gravador é o /radio-recorder.js)          */
+  /* Fonia: play e gravação                                              */
   /* ------------------------------------------------------------------ */
-
-  function startAudio() {
-    state.wantPlay = true;
-    try {
-      el.player.src = STREAM_URL + '?t=' + Date.now();
-      el.player.load();
-      var p = el.player.play();
-      if (p && p.catch) p.catch(function () { /* autoplay bloqueado */ });
-    } catch (e) { }
-  }
-
-  function stopAudio() {
-    state.wantPlay = false;
-    el.player.pause();
-  }
-
-  el.playBtn.addEventListener('click', function () {
-    if (el.player.paused) startAudio();
-    else stopAudio();
-  });
-
-  el.player.addEventListener('playing', function () {
-    el.playBtn.classList.add('playing');
-    el.playBtn.setAttribute('aria-pressed', 'true');
-  });
-
-  el.player.addEventListener('pause', function () {
-    el.playBtn.classList.remove('playing');
-    el.playBtn.setAttribute('aria-pressed', 'false');
-  });
-
-  /* stream caiu: tenta de novo enquanto o botão estiver "tocando" */
-  el.player.addEventListener('error', function () {
-    if (!state.wantPlay) return;
-    setTimeout(function () { if (state.wantPlay) startAudio(); }, 3000);
-  });
+  /* O player é o /radio-player.js (conexão única via /radio-stream.js,
+     MSE com fallback <audio src>) e a gravação é o /radio-recorder.js,
+     que lê o mesmo anel de pré-roll. O painel não fala mais com o
+     <audio> diretamente — só cuida do desenho, do dock e da tela cheia. */
 
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) return;

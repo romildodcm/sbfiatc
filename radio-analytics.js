@@ -213,6 +213,7 @@
       visit_plays: visit.plays,
       visit_listen_seconds: Math.round(visit.seconds),
       display_mode: displayMode(),
+      player_mode: playerMode(),
     };
     for (var i = 0; i < arguments.length; i++) {
       var extra = arguments[i];
@@ -236,6 +237,22 @@
   var volumeTimer = null;
   var exitSent = false;
   var backgroundSent = false;
+
+  // Modo do player (mse = conexão única; element = fallback) e marcos de
+  // desempenho, quando o radio-player.js estiver na página.
+  function playerPerf() {
+    try {
+      if (window.sbfiRadioPlayer && typeof window.sbfiRadioPlayer.perf === 'function') {
+        return window.sbfiRadioPlayer.perf();
+      }
+    } catch (e) { /* ignora */ }
+    return null;
+  }
+
+  function playerMode() {
+    var p = playerPerf();
+    return p && p.mode ? p.mode : undefined;
+  }
 
   function newPlay(source) {
     return {
@@ -359,7 +376,10 @@
   /* ------------------------------------------------------------------ */
   function onPlayClick() {
     if (!player) return;
-    var willPlay = player.paused;
+    // Com autoplay mudo (player tocando mas sem som), o clique do ouvinte é
+    // um "play" de verdade: ele está começando a escutar.
+    var audible = !isEffectivelyMuted();
+    var willPlay = player.paused || !audible;
     clickPending = willPlay;
     clickAt = now();
     userPauseIntent = !willPlay;
@@ -372,6 +392,10 @@
   }
 
   function onPlayEvent() {
+    // Autoplay mudo não é escuta: o play só conta quando há som (o evento
+    // volumechange chama de novo no desmute do gesto).
+    if (isEffectivelyMuted()) return;
+
     var t = now();
     var fromClick = clickPending;
     clickPending = false;
@@ -400,8 +424,11 @@
     startClock();
     startHeartbeat();
 
+    var perf = playerPerf();
     gtagSend('radio_play', base(playStateParams(), {
       click_to_play_ms: fromClick && play.firstClickAt ? Math.round(t - play.firstClickAt) : undefined,
+      click_to_audible_ms: fromClick && play.firstClickAt ? Math.round(t - play.firstClickAt) : undefined,
+      start_ms: perf && typeof perf.start_ms === 'number' ? perf.start_ms : undefined,
       page_load_to_play_ms: Math.round(performance.now ? performance.now() : 0),
       is_first_play_of_visit: play.firstEver ? 'yes' : 'no',
       is_first_play_ever: play.firstEver && isNewListener ? 'yes' : 'no',
@@ -578,6 +605,9 @@
   function onVolumeChanged() {
     if (volumeTimer) clearTimeout(volumeTimer);
     volumeTimer = setTimeout(function () { volumeEvent('player'); }, 1000);
+    // Desmutou com o áudio rodando: agora sim é escuta (o play em mudo foi
+    // ignorado em onPlayEvent; aqui a instância de escuta nasce)
+    if (player && !isEffectivelyMuted() && !player.paused) onPlayEvent();
   }
 
   /* ------------------------------------------------------------------ */

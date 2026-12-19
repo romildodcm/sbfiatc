@@ -10,6 +10,8 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon/favicon-16x16.png">
   <link rel="icon" type="image/x-icon" href="/favicon/favicon.ico">
   <link rel="manifest" href="/favicon/site.webmanifest">
+  <!-- Conexão antecipada com o Icecast (stream da fonia) -->
+  <link rel="preconnect" href="https://ic.io.tec.br" crossorigin>
 
   <!-- Fora dos buscadores; o acesso é pelo link "Painel" do site -->
   <meta name="robots" content="noindex, nofollow, noarchive">
@@ -91,7 +93,7 @@
   </div>
 
   <!-- stream da fonia: o /radio-recorder.js usa este player para o pré-roll -->
-  <audio id="radioPlayer" preload="none" crossorigin="anonymous"></audio>
+  <audio id="radioPlayer" preload="auto" crossorigin="anonymous"></audio>
 
   <!-- ============ INFORMAÇÕES: só leitura ============ -->
   <!-- O painel é público e não tem mais nada para configurar: os dados vêm
@@ -157,6 +159,20 @@
     </div>
   </div>
 
+  <!-- Fonia: mesma estratégia do site (conexão única; player MSE/fallback).
+       O painel tem seus próprios botões: playBtn (classe .playing + aria-pressed,
+       sem texto de status) e o gesto de destrave é só o clique no play. -->
+  <script>
+    window.SBFI_RADIO_PLAYER = {
+      url: 'https://ic.io.tec.br/sbfi',
+      playButtonSel: '#playBtn',
+      statusSel: null,
+      iconMode: 'class',
+      gesture: 'button'
+    };
+  </script>
+  <script src="/radio-stream.js" defer></script>
+  <script src="/radio-player.js" defer></script>
   <script src="/radio-recorder.js" defer></script>
   <!-- Tela não apaga enquanto o painel está aberto (TV / Fire Stick) -->
   <script src="/keep-awake.js" defer></script>

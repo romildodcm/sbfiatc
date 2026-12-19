@@ -333,11 +333,13 @@
       playBtn.addEventListener('click', function () { ensureContext(); }, true);
     }
 
-    // O elemento nasce `muted` por causa da política de autoplay. O nó de mídia
+    // O elemento pode nascer `muted` (autoplay mudo do player). O nó de mídia
     // precisa ser criado com o áudio já audível: criado enquanto `muted`, o
-    // grafo entrega silêncio para sempre.
+    // grafo entrega silêncio para sempre. Quem desmuta é o player, no gesto —
+    // este módulo NUNCA mexe em player.muted (senão anularia o autoplay mudo
+    // e o som sairia sem gesto). Enquanto mudo, fica na animação parada.
     function startGraph() {
-      if (player.muted) player.muted = false;
+      if (player.muted) { onPaused(); return false; }
       var ok = ensureGraph();
       onPlaying();
       return ok;
@@ -347,7 +349,7 @@
     // rodar (ex.: Safari com auto-play liberado). O grafo não foi criado para
     // não mutar a fonia; o primeiro gesto tenta criar de novo.
     function retryGraph() {
-      if (analyser || !player || player.paused) return;
+      if (analyser || !player || player.paused || player.muted) return;
       if (!startGraph() && audioCtx) {
         audioCtx.resume().then(retryGraph, function () { /* ignora */ });
       }
@@ -359,6 +361,10 @@
 
     player.addEventListener('playing', startGraph);
     player.addEventListener('play', startGraph);
+    player.addEventListener('volumechange', function () {
+      // Desmutou (gesto do player): cria o grafo e anima com o áudio real
+      if (!player.muted && !player.paused) retryGraph();
+    });
     player.addEventListener('pause', onPaused);
     player.addEventListener('ended', onPaused);
 

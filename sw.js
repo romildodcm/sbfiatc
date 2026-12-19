@@ -1,5 +1,5 @@
 // Service Worker para controle de cache - Versão Anti-Cache para Streams
-const CACHE_NAME = 'sbfi-atc-v23';
+const CACHE_NAME = 'sbfi-atc-v24';
 const STREAM_URL = 'https://ic.io.tec.br/sbfi';
 
 // Recursos locais estáticos
@@ -14,6 +14,9 @@ const STATIC_RESOURCES = [
   '/painel/painel-live.js',
   // Canal secundário (mount sbfi2) — não é linkado no site, só acesso direto
   '/secundary/',
+  // Fonia: conexão única (radio-stream) + player (MSE/fallback) + gravador
+  '/radio-stream.js',
+  '/radio-player.js',
   '/radio-analytics.js',
   '/radio-recorder.js',
   '/radio-waveform.js',
