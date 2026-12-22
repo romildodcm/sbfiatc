@@ -532,3 +532,16 @@ Implementação local na branch `plan/fonia-conexao-unica`; ver também
   conexão; clique no play → som em 42–126 ms; gravar sem conexão extra (MP3
   `ff f2 42 c4`); pausa fecha a conexão; `?demo=arrival` intacto; com autoplay
   liberado toca sozinho ao abrir (`audible@1,9 s`, 1 conexão).
+- **Segundo plano ("background") + Media Session**: o `prepare()` passou a
+  rodar mesmo com a aba oculta (antes esperava `visibilityState === 'visible'`),
+  e a aba visível tenta o som de novo (`onVisibleRetry`). Tocando, a aba em
+  segundo plano continua tocando (medido: 12 s oculto, `currentTime` 4,55 →
+  16,55 s, buffer 0,9–1,4 s, 1 conexão). Aba que nasce oculta: o fetch do
+  `radio-stream` já conecta e enche o anel, mas o Chrome só dispara
+  `sourceopen` do `MediaSource` quando a aba fica visível — a fila do MSE foi
+  limitada (`pendingMaxBytes: 65536`, descarta os chunks antigos) para a
+  memória não crescer; ao ficar visível, entra no ao vivo com `realign`
+  (corrigido o cooldown inicial: `lastRealignAt === 0`) e, com autoplay
+  liberado, toca sozinho (~1,2 s depois de visível). Media Session: título por
+  página (`mediaTitle`), artista, ícone, `playbackState` e handlers
+  `play`/`pause`/`stop` para tela de bloqueio/notificação/fone.
