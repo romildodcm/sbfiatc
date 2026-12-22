@@ -20,7 +20,7 @@
      1,5 s; realinhamento ao ao vivo só acima de 6 s (cooldown 30 s).
 
    Ajustes da página (declarar ANTES deste script):
-     window.SBFI_RADIO_PLAYER = { url: 'https://ic.io.tec.br/sbfi', mode: 'auto' };
+     window.SBFI_RADIO_PLAYER = { url: 'https://ic.iguspotters.com.br/sbfi', mode: 'auto' };
 
    Query string:
      ?player=mse|element   força o modo (QA)
@@ -34,7 +34,7 @@
   if (root) root.__sbfiRadioPlayerLoaded = true;
 
   var DEFAULTS = {
-    url: 'https://ic.io.tec.br/sbfi',
+    url: 'https://ic.iguspotters.com.br/sbfi',
     mode: 'auto',               // auto | mse | element
     playerSel: '#radioPlayer',
     playButtonSel: '#playButton',

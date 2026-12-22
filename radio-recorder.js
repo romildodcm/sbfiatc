@@ -51,7 +51,7 @@
   window.__sbfiRadioRecorderLoaded = true;
 
   var CONFIG = Object.assign({
-    streamUrl: 'https://ic.io.tec.br/sbfi',
+    streamUrl: 'https://ic.iguspotters.com.br/sbfi',
     filePrefix: 'sbfi-fonia-',   // começo do nome do MP3 baixado
     maxMinutes: 240,        // trava de segurança (~14 MB por hora, em 32 kbps)
     minBytes: 4096,         // abaixo disso foi curto demais (~1s) para valer arquivo
