@@ -20,7 +20,7 @@
      1,5 s; realinhamento ao ao vivo só acima de 6 s (cooldown 30 s).
 
    Ajustes da página (declarar ANTES deste script):
-     window.SBFI_RADIO_PLAYER = { url: 'https://ic.io.tec.br/sbfi', mode: 'auto' };
+     window.SBFI_RADIO_PLAYER = { url: 'https://ic.iguspotters.com.br/sbfi', mode: 'auto' };
 
    Query string:
      ?player=mse|element   força o modo (QA)
@@ -34,13 +34,14 @@
   if (root) root.__sbfiRadioPlayerLoaded = true;
 
   var DEFAULTS = {
-    url: 'https://ic.io.tec.br/sbfi',
+    url: 'https://ic.iguspotters.com.br/sbfi',
     mode: 'auto',               // auto | mse | element
     playerSel: '#radioPlayer',
     playButtonSel: '#playButton',
     statusSel: '#status',       // null/'' quando a página não tem texto de status
     iconMode: 'material',       // material = troca .material-icons; class = classe .playing + aria-pressed
     gesture: 'any',             // any = primeiro toque/tecla em qualquer ponto; button = só o botão de play
+    mediaTitle: '',             // título da sessão de mídia (tela de bloqueio/notificação); vazio = document.title
     cushionStartS: 0.4,
     cushionMaxS: 1.5,
     cushionStepS: 0.3,
@@ -54,6 +55,7 @@
     reconnectMaxMs: 30000,
     stallMs: 15000,
     headScanMax: 16384,
+    pendingMaxBytes: 65536,     // fila do MSE enquanto o SourceBuffer ainda não abriu
     perf: false,
     debug: false
   };
@@ -273,6 +275,12 @@
   function updatePlayIcon() {
     if (!playButton) return;
     var audible = isAudible();
+    // Controles na tela de bloqueio / notificação (Media Session)
+    try {
+      if (typeof navigator !== 'undefined' && navigator.mediaSession) {
+        navigator.mediaSession.playbackState = audible ? 'playing' : 'paused';
+      }
+    } catch (e) { /* ignora */ }
     if (CONFIG.iconMode === 'class') {
       playButton.classList.toggle('playing', audible);
       playButton.setAttribute('aria-pressed', audible ? 'true' : 'false');
@@ -281,6 +289,36 @@
     var icon = playButton.querySelector('.material-icons');
     if (icon) icon.textContent = audible ? 'pause' : 'play_arrow';
     playButton.classList.toggle('playing', audible);
+  }
+
+  // Media Session: título/ícone na tela de bloqueio e ações play/pause do
+  // sistema (fone, notificação, tela bloqueada) falando com o mesmo player.
+  function mediaPlay() {
+    if (!player) return;
+    if (!shouldPlay) {
+      pendingGestureAt = nowMs();
+      perfMark('gesture');
+      resumeAfterPause();
+      return;
+    }
+    if (!isAudible()) startAudibleFromGesture();
+  }
+
+  function setupMediaSession() {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+    try {
+      if (typeof MediaMetadata === 'function') {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: CONFIG.mediaTitle || (document && document.title) || 'Fonia ao vivo',
+          artist: 'IGU/SBFI ATC',
+          album: 'Fonia ao vivo',
+          artwork: [{ src: '/favicon/android-chrome-512x512.png', sizes: '512x512', type: 'image/png' }]
+        });
+      }
+      navigator.mediaSession.setActionHandler('play', mediaPlay);
+      navigator.mediaSession.setActionHandler('pause', function () { if (player) pauseByUser(); });
+      navigator.mediaSession.setActionHandler('stop', function () { if (player) pauseByUser(); });
+    } catch (e) { /* ignora */ }
   }
 
   /* ------------------------------------------------------------------ */
@@ -504,7 +542,7 @@
       tick: function () {
         if (!shouldPlay || !isAudible()) return;
         var ahead = bufferAhead();
-        if (ahead > CONFIG.realignOverS && (nowMs() - lastRealignAt) > CONFIG.realignCooldownMs) {
+        if (ahead > CONFIG.realignOverS && (lastRealignAt === 0 || (nowMs() - lastRealignAt) > CONFIG.realignCooldownMs)) {
           try {
             player.currentTime = Math.max(0, bufferedEnd() - cushion.value());
             lastRealignAt = nowMs();
@@ -543,6 +581,7 @@
     var sb = null;
     var objectUrl = null;
     var queue = [];
+    var queueBytes = 0;
     var aligned = false;
     var head = null;
     var appending = false;
@@ -554,6 +593,18 @@
     var unsubEvent = null;
     var gotChunk = false;
     var lastTrimAt = 0;
+
+    // Fila limitada: enquanto o MediaSource não abre (ex.: aba nasce em
+    // segundo plano, o Chrome só dispara sourceopen quando fica visível), os
+    // chunks ficam esperando aqui. Sem teto a memória cresceria sem limite;
+    // descartando os mais antigos, ao abrir anexamos só o trecho recente.
+    function enqueue(chunk) {
+      queue.push(chunk);
+      queueBytes += chunk.length;
+      while (queue.length > 1 && queueBytes > CONFIG.pendingMaxBytes) {
+        queueBytes -= queue.shift().length;
+      }
+    }
 
     function warn(msg, err) {
       if (!CONFIG.debug && !CONFIG.perf) return;
@@ -614,7 +665,7 @@
           if (head.length >= CONFIG.headScanMax) {
             warn('sem frame MP3 nos primeiros ' + head.length + ' bytes; seguindo assim mesmo');
             aligned = true;
-            queue.push(head);
+            enqueue(head);
             head = null;
             pump();
           }
@@ -624,11 +675,11 @@
         if (off > 0) perfMark('skip-bytes:' + off);
         var rest = head.subarray(off);
         head = null;
-        if (rest.length) queue.push(copyBytes(rest));
+        if (rest.length) enqueue(copyBytes(rest));
         pump();
         return;
       }
-      queue.push(bytes);
+      enqueue(bytes);
       pump();
     }
 
@@ -637,6 +688,7 @@
       if (!queue.length) return;
       if (ms && ms.readyState !== 'open') return;
       var next = queue.shift();
+      queueBytes -= next.length;
       try {
         appending = true;
         sb.appendBuffer(next);
@@ -676,6 +728,7 @@
         pendingRetry = null;
         sbBusy = false;
         queue.unshift(c);
+        queueBytes += c.length;
       }
       sbBusy = false;
       if (!joined) {
@@ -731,7 +784,7 @@
       if (!shouldPlay) return;
       if (isAudible()) {
         var ahead = bufferAhead();
-        if (ahead > CONFIG.realignOverS && (nowMs() - lastRealignAt) > CONFIG.realignCooldownMs) {
+        if (ahead > CONFIG.realignOverS && (lastRealignAt === 0 || (nowMs() - lastRealignAt) > CONFIG.realignCooldownMs)) {
           try {
             player.currentTime = Math.max(0, bufferedEnd() - cushion.value());
             lastRealignAt = nowMs();
@@ -746,6 +799,7 @@
       if (unsubChunk) { unsubChunk(); unsubChunk = null; }
       if (unsubEvent) { unsubEvent(); unsubEvent = null; }
       queue = [];
+      queueBytes = 0;
       head = null;
       if (sb) {
         try { if (sb.updating) sb.abort(); } catch (e) { /* ignora */ }
@@ -906,10 +960,13 @@
     else scheduleEngineRestart('media');
   }
 
-  function onFirstVisible() {
-    if (document.visibilityState !== 'visible') return;
-    document.removeEventListener('visibilitychange', onFirstVisible);
-    if (!shouldPlay) prepare();
+  // Voltou a ficar visível: se ainda falta som (autoplay bloqueado ou mudo),
+  // tenta tocar com som mais uma vez (só se já houver dados decodificados).
+  function onVisibleRetry() {
+    if (document.visibilityState !== 'visible' || !shouldPlay || !player) return;
+    if (isAudible()) return;
+    autoplayDataTried = false;
+    retryAudibleWhenDataReady();
   }
 
   function monitor() {
@@ -1039,13 +1096,13 @@
       try { window.sbfiPerf = perfTable; } catch (e) { /* ignora */ }
     }
 
-    // Autoplay: começa já na abertura, mas só com a aba à vista; aba em
-    // segundo plano espera ser acessada (mesma regra de antes)
-    if (document.visibilityState === 'hidden') {
-      document.addEventListener('visibilitychange', onFirstVisible);
-    } else {
-      prepare();
-    }
+    // Autoplay: começa já na abertura, inclusive quando a aba nasce em
+    // segundo plano (o navegador decide se pode tocar com som; o buffer é
+    // preparado do mesmo jeito). Ao voltar a ficar visível, tenta o som de
+    // novo se ainda não tiver sido liberado.
+    prepare();
+    document.addEventListener('visibilitychange', onVisibleRetry);
+    setupMediaSession();
   }
 
   if (typeof document !== 'undefined') {

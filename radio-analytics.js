@@ -24,7 +24,7 @@
   /* ------------------------------------------------------------------ */
   var CONFIG = Object.assign({
     stream: 'sbfi',
-    streamUrl: 'ic.io.tec.br/sbfi',
+    streamUrl: 'ic.iguspotters.com.br/sbfi',
     heartbeatMs: 30000,   // intervalo do "batimento" que mede tempo de escuta
     engagedSeconds: 30,   // a partir daqui a visita conta como "engajada"
     debug: /[?&]radio_debug=1/.test(window.location.search),

@@ -1,6 +1,6 @@
 // Service Worker para controle de cache - Versão Anti-Cache para Streams
-const CACHE_NAME = 'sbfi-atc-v24';
-const STREAM_URL = 'https://ic.io.tec.br/sbfi';
+const CACHE_NAME = 'sbfi-atc-v25';
+const STREAM_URL = 'https://ic.iguspotters.com.br/sbfi';
 
 // Recursos locais estáticos
 const STATIC_RESOURCES = [
@@ -43,7 +43,7 @@ const CDN_CACHE_ORIGINS = [
 
 // URLs que NUNCA devem ser cacheadas
 function isNoCacheUrl(url) {
-  return url.includes('ic.io.tec.br') ||
+  return url.includes('ic.iguspotters.com.br') ||
          url.includes('opensky-network.org') ||
          url.includes('/api/') ||
          url.includes('localhost') ||

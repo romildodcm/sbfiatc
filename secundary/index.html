@@ -19,7 +19,7 @@
   <link rel="icon" type="image/x-icon" href="/favicon/favicon.ico">
   <link rel="manifest" href="/favicon/site.webmanifest">
   <!-- Conexão antecipada com o Icecast (stream da fonia) -->
-  <link rel="preconnect" href="https://ic.io.tec.br" crossorigin>
+  <link rel="preconnect" href="https://ic.iguspotters.com.br" crossorigin>
   <!-- Ícone que fica ao fundo do player: começa a baixar junto com o HTML,
        em vez de esperar o navegador chegar no <img> lá no fim da página -->
   <link rel="preload" as="image" href="/favicon/android-chrome-512x512.png">
@@ -744,16 +744,19 @@
   <!-- Canal secundário: sobrescreve o mount usado pelos módulos compartilhados.
        Precisa vir antes dos scripts abaixo (que rodam depois, com defer). -->
   <script>
-    window.SBFI_RADIO_ANALYTICS = { stream: 'sbfi2', streamUrl: 'ic.io.tec.br/sbfi2' };
+    window.SBFI_RADIO_ANALYTICS = { stream: 'sbfi2', streamUrl: 'ic.iguspotters.com.br/sbfi2' };
     window.SBFI_RADIO_RECORDER = {
-      streamUrl: 'https://ic.io.tec.br/sbfi2',
+      streamUrl: 'https://ic.iguspotters.com.br/sbfi2',
       filePrefix: 'sbfi2-fonia-'
     };
   </script>
 
   <!-- Config do player (precisa vir antes dos módulos; o radio-stream usa a mesma URL) -->
   <script>
-    window.SBFI_RADIO_PLAYER = { url: 'https://ic.io.tec.br/sbfi2' };
+    window.SBFI_RADIO_PLAYER = {
+      url: 'https://ic.iguspotters.com.br/sbfi2',
+      mediaTitle: 'SBFI2 ATC — Canal secundário ao vivo'
+    };
   </script>
 
   <!-- Fonia: dono da única conexão (fetch único -> player MSE + gravação) -->
