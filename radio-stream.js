@@ -25,7 +25,7 @@
   'use strict';
 
   var DEFAULTS = {
-    url: 'https://ic.iguspotters.com.br/sbfi',
+    url: 'https://airgateway.iguspotters.com.br/sbfi',
     bytesPerSecond: 4096,     // 32 kbps CBR: é o relógio do anel de pré-roll
     preRollMinutes: 2,
     maxBufferBytes: 2097152,  // teto de segurança se o bitrate subir

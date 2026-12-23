@@ -1,6 +1,12 @@
 // Service Worker para controle de cache - Versão Anti-Cache para Streams
-const CACHE_NAME = 'sbfi-atc-v25';
-const STREAM_URL = 'https://ic.iguspotters.com.br/sbfi';
+const CACHE_NAME = 'sbfi-atc-v26';
+const STREAM_URL = 'https://airgateway.iguspotters.com.br/sbfi';
+// Hosts de áudio que NUNCA podem passar pelo cache (o antigo fica aqui para
+// não cachear stream de aba antiga durante a transição do plano 010).
+const STREAM_HOSTS = [
+  'airgateway.iguspotters.com.br',
+  'ic.iguspotters.com.br',
+];
 
 // Recursos locais estáticos
 const STATIC_RESOURCES = [
@@ -43,7 +49,7 @@ const CDN_CACHE_ORIGINS = [
 
 // URLs que NUNCA devem ser cacheadas
 function isNoCacheUrl(url) {
-  return url.includes('ic.iguspotters.com.br') ||
+  return STREAM_HOSTS.some(host => url.includes(host)) ||
          url.includes('opensky-network.org') ||
          url.includes('/api/') ||
          url.includes('localhost') ||
